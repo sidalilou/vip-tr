@@ -1,0 +1,29 @@
+{
+  "name": "vip-transport",
+  "private": true,
+  "type": "module",
+  "workspaces": ["apps/*", "packages/*"],
+  "engines": { "node": ">=24.3.0 <27" },
+  "scripts": {
+    "dev:api": "npm run dev -w @vip/api",
+    "dev:web": "npm run dev -w @vip/web",
+    "dev:customer": "npm run start -w @vip/customer",
+    "db:generate": "npm run db:generate -w @vip/api",
+    "db:migrate": "npm run db:migrate -w @vip/api",
+    "db:seed": "npm run db:seed -w @vip/api",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "vitest run",
+    "test:integration": "vitest run --config vitest.integration.config.ts",
+    "test:browser": "playwright test",
+    "build": "npm run build -w @vip/web && npm run build -w @vip/api && npm run build:web -w @vip/customer",
+    "audit:production": "npm audit --omit=dev"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "@types/luxon": "^3.7.1",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.2.0",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  }
+}

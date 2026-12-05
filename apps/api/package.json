@@ -1,0 +1,31 @@
+{
+  "name": "@vip/api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --env-file=../../.env --import tsx --watch src/server.ts",
+    "start": "node --import tsx src/server.ts",
+    "build": "tsc --noEmit",
+    "typecheck": "tsc --noEmit",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate deploy",
+    "db:seed": "node --import tsx prisma/seed.ts",
+    "admin:hash": "node --import tsx src/hash-password.ts"
+  },
+  "dependencies": {
+    "@vip/shared": "0.1.0",
+    "@fastify/cookie": "11.1.5",
+    "@fastify/cors": "11.4.3",
+    "@fastify/helmet": "13.2.1",
+    "@fastify/rate-limit": "11.3.0",
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "fastify": "5.12.8",
+    "nodemailer": "10.6.3",
+    "pg": "^8.16.3",
+    "tsx": "^4.21.0",
+    "zod": "4.6.7",
+    "dotenv": "^17.2.3"
+  },
+  "devDependencies": { "prisma": "7.10.1", "@types/nodemailer": "^7.0.0", "@types/pg": "^8.15.0" }
+}

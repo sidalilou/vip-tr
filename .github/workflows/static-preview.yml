@@ -1,0 +1,40 @@
+name: Publish visual preview
+on:
+  push:
+    branches:
+      - preview/static-booking
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: github-pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - run: npm ci
+      - name: Build API-disconnected preview
+        run: npm run build -w @vip/web
+        env:
+          NEXT_PUBLIC_DEMO_MODE: "true"
+          PAGES_BASE_PATH: /vip-tr
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: apps/web/out
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

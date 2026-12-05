@@ -1,0 +1,65 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum BookingStatus {
+  REQUESTED
+  QUOTED
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+}
+
+model Booking {
+  id            String        @id @default(uuid())
+  reference     String        @unique
+  status        BookingStatus @default(REQUESTED)
+  input         Json
+  vehicle       Json
+  pickupAt      DateTime      @db.Timestamptz(3)
+  endAt         DateTime?     @db.Timestamptz(3)
+  timezone      String
+  email         String
+  quoteCents    Int?
+  currency      String        @default("USD")
+  internalNotes String        @default("")
+  availabilityCheckedAt DateTime? @db.Timestamptz(3)
+  version       Int           @default(1)
+  createdAt     DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime      @updatedAt @db.Timestamptz(3)
+  notifications Notification[]
+
+  @@index([status, createdAt])
+  @@index([pickupAt])
+  @@index([email])
+}
+
+model AdminSession {
+  tokenHash String   @id
+  expiresAt DateTime @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([expiresAt])
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  bookingId String
+  booking   Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  audience  String
+  status    String   @default("PENDING")
+  subject   String
+  body      String
+  attempts  Int      @default(0)
+  lastError String?
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([status, createdAt])
+  @@index([bookingId])
+}
