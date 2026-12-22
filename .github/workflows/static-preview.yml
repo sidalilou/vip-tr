@@ -6,35 +6,69 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-  pages: write
-  id-token: write
 concurrency:
   group: github-pages
   cancel-in-progress: true
 jobs:
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  build:
     runs-on: ubuntu-latest
+    outputs:
+      artifact: ${{ steps.preview.outputs.artifact }}
+      home: ${{ steps.preview.outputs.home }}
+      booking: ${{ steps.preview.outputs.booking }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
         with:
           node-version: "24"
           cache: npm
-      - uses: actions/configure-pages@v5
-        with:
-          enablement: true
       - run: npm ci
       - name: Build API-disconnected preview
         run: npm run build -w @vip/web
         env:
           NEXT_PUBLIC_DEMO_MODE: "true"
           PAGES_BASE_PATH: /vip-tr
-      - uses: actions/upload-pages-artifact@v3
+      - name: Identify this export
+        id: preview
+        working-directory: apps/web/out
+        run: |
+          echo "artifact=github-pages-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+          echo "home=$(sha256sum index.html | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          echo "booking=$(sha256sum book/index.html | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-pages-artifact@v5
         with:
+          name: ${{ steps.preview.outputs.artifact }}
           path: apps/web/out
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
+        with:
+          artifact_name: ${{ needs.build.outputs.artifact }}
+      - name: Verify the public home and booking pages match this export
+        env:
+          SITE: ${{ steps.deployment.outputs.page_url }}
+          HOME_HASH: ${{ needs.build.outputs.home }}
+          BOOKING_HASH: ${{ needs.build.outputs.booking }}
+        run: |
+          for attempt in {1..12}; do
+            if curl -fsSL --max-time 10 "${SITE%/}/?v=$GITHUB_SHA" -o home.html &&
+               curl -fsSL --max-time 10 "${SITE%/}/book/?v=$GITHUB_SHA" -o booking.html &&
+               printf '%s  home.html\n%s  booking.html\n' "$HOME_HASH" "$BOOKING_HASH" | sha256sum --check; then
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::The public pages did not match this build."
+          exit 1
