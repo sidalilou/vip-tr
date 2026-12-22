@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#0b1b2a"/><stop offset=".28" stop-color="#304961"/>
+      <stop offset=".56" stop-color="#998389"/><stop offset=".85" stop-color="#efaa80"/><stop offset="1" stop-color="#ffd795"/>
+    </linearGradient>
+    <radialGradient id="haze">
+      <stop stop-color="#fff4bc"/><stop offset=".27" stop-color="#ffc171" stop-opacity=".83"/>
+      <stop offset=".65" stop-color="#fa885d" stop-opacity=".36"/><stop offset="1" stop-color="#ee6372" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sea" x2=".05" y2="1">
+      <stop stop-color="#e99f7b"/><stop offset=".36" stop-color="#98797b"/><stop offset="1" stop-color="#263c50"/>
+    </linearGradient>
+    <linearGradient id="tower">
+      <stop stop-color="#f59d64"/><stop offset=".08" stop-color="#a04833"/><stop offset=".35" stop-color="#8e4234"/>
+      <stop offset=".39" stop-color="#5d3030"/><stop offset="1" stop-color="#352635"/>
+    </linearGradient>
+    <linearGradient id="cloud">
+      <stop stop-color="#ffd2a1" stop-opacity="0"/><stop offset=".7" stop-color="#ffc292"/><stop offset="1" stop-color="#f99576" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="asphalt" x2="0" y2="1">
+      <stop stop-color="#855c52"/><stop offset=".18" stop-color="#384250"/><stop offset=".68" stop-color="#101b2a"/><stop offset="1" stop-color="#061321"/>
+    </linearGradient>
+    <pattern id="lights" width="47" height="12" patternUnits="userSpaceOnUse">
+      <path d="M1 4h3m2 0h1m6 1h4m3 0h2m4-1h5m9 1h3M5 9h6m4 1h3m18-1h4" stroke="#ffc885" stroke-width="1.4"/>
+    </pattern>
+    <pattern id="cables" width="13" height="200" patternUnits="userSpaceOnUse">
+      <path d="M.7 0v200" stroke="#48303a" stroke-width="1.2"/>
+    </pattern>
+    <pattern id="waves" width="146" height="23" patternUnits="userSpaceOnUse">
+      <path d="M0 6h34m5-3h6m9 4h54m5-4h9M3 16h10m10 2h63m4-4h34m7-3h15m-79 10h30" stroke="#ffe4b2" opacity=".55"/>
+    </pattern>
+    <pattern id="rail" width="74" height="52" patternUnits="userSpaceOnUse">
+      <path d="M5 0v52" stroke="#152130" stroke-width="9"/>
+    </pattern>
+    <g id="pier">
+      <path d="M-29 337h60l6 15h-72z" fill="#2a2633"/>
+      <path d="M-18 305h34v36h-34z" fill="#342733"/>
+      <path fill="url(#tower)" d="M-17 2h10l-2 308h-16zm25 3h10l9 305H11z"/>
+      <path fill="#7c3a31" d="M-13 15l26 3v12l-26-3zm0 55 27 2v13l-27-2zm-1 55 29 2v13l-29-2zm0 57 30 2v13l-30-2zm-3 62h36v15h-36z"/>
+      <path d="M-10 27l18 2m-18 53 19 2m-19 53 20 2m-21 56 21 1m-22 61h26" stroke="#3a2730" stroke-width="4"/>
+      <path d="M-17 5l-8 300M8 7l3 298" stroke="#ffb372" stroke-width="1.5"/>
+      <path d="M-13 2v-9M13 5v-9" stroke="#55303b" stroke-width="2"/>
+      <circle cx="-13" cy="-7" r="2.6" fill="#ff7043"/><circle cx="13" cy="-4" r="2.6" fill="#ff7043"/>
+    </g>
+    <path id="span" d="M485 433Q751 464 893 340Q1060 546 1284 193Q1404 412 1650 389"/>
+    <path id="cypress" d="M0 0l-6-46-10-4 8-4-14-3 8-7-4-2 6-7-6-5 6-12-2-5 4-6-3-3 8-17-1-5 7-23 4 22 5 8-1 6 5 11-2 5 5 12-3 3 5 5-5 4 6 12-6 3 6 7-14 5-3 46z"/>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h1600v585H0z"/>
+  <ellipse cx="1082" cy="468" rx="644" ry="398" fill="url(#haze)"/>
+  <g fill="#fff1cc">
+    <circle cx="830" cy="171" r="1.3"/><circle cx="973" cy="80" r="1"/><circle cx="1174" cy="143" r="1.7"/>
+    <circle cx="1402" cy="107" r="1"/><circle cx="1492" cy="219" r="1.3"/><circle cx="1239" cy="62" r="1"/>
+    <circle cx="690" cy="126" r="1.5"/><circle cx="1065" cy="199" r="1"/><circle cx="1556" cy="130" r="1.5"/>
+    <circle cx="1082" cy="425" r="74" fill="#ffefb8"/>
+  </g>
+  <g fill="url(#cloud)" opacity=".56">
+    <path d="M526 240l291 10 57 9 182 9-551-3zm242 47 207 2 153 9-416-3z"/>
+    <path d="M1074 351l168-8 47-5 342-12v24zm140-69 438-48v20zm-33 15 285-20 167-2v8z"/>
+    <path d="M614 402l237-7 75-7 179 10-79 3-36 5zm287 15 250-1-47 4z"/>
+  </g>
+  <path fill="#c47b65" d="M0 472l670-39 141 30 81-10 59 9 44 15 37-3 105 20 69-21 85 1 142-43 167 11v126H0z"/>
+  <path fill="#94616a" d="M0 420l533-25 157 32 60 1 106 35 39 3 103 32 121 14 159-37 71-7 53-23 198-37v156H0z"/>
+  <path fill="url(#sea)" d="M0 540h1600v211H0z"/>
+  <path fill="url(#waves)" opacity=".45" d="M0 540h1600v180H0z"/>
+  <path fill="#ffcd84" d="M941 541h271l-52 3 18 2-67 2 58 4-96 1 93 4-113 4 101 3-42 3 19 2-104 1 34-4-82-2 61-4-50-1 43-4-58-3 29-5z"/>
+  <path d="M994 577h141m-74 5h112m-162 6h73m-44 11h81m-50 8h93m-147 14h76" stroke="#ffcb90" stroke-width="3"/>
+  <path fill="#5e4653" d="M443 548l54-132 103 28 59 24 30 2 16 8 66 1 54 20 39 20 132 14 38 11z"/>
+  <path fill="#4b3946" d="M1181 546l53-12 52-1 77-26 71-40 34 1 73-30 59-3v122z"/>
+  <path fill="url(#lights)" d="M652 509l137-4 165 35H654zm619 32 183-52 40 43z"/>
+  <g fill="none" stroke="#653538" stroke-width="2">
+    <use href="#span" x="-11" y="-2"/><use href="#span" x="12" y="2"/>
+  </g>
+  <path fill="url(#cables)" d="M485 433Q751 464 893 340Q1060 546 1284 193Q1404 412 1650 389L1650 421 485 473Z"/>
+  <use href="#pier" transform="translate(893 340) scale(.6)"/>
+  <use href="#pier" transform="translate(1284 193)"/>
+  <path d="M484 473L1600 419" stroke="#312634" stroke-width="12"/>
+  <path d="M484 468L1600 414" stroke="#ffaf63" stroke-width="2"/>
+  <path d="M484 466L1600 412" stroke="#ffebaa" stroke-width="2.5" stroke-dasharray="2 12"/>
+  <path fill="#273042" d="M0 388l393 5 107 31 94 15 51 29 72 8 38 32 124 44 39 27-161 22L0 647zm1600 9-86 31-36 39-68 17-68 53-97 30-47 27 402 41z"/>
+  <path fill="url(#lights)" opacity=".9" d="M607 495l79 8 153 55-97 2zm793 32 97-44 103-5v55z"/>
+  <g fill="#0c1c29">
+    <path d="M0 490l621 51 107 48 96 14 74 49 78 11 465-55 159-59v181H0z"/>
+    <use href="#cypress" transform="translate(1531 634) scale(1.7 2.46)"/>
+    <use href="#cypress" transform="translate(1583 622) scale(1.3 3.14)"/>
+    <use href="#cypress" transform="translate(1496 651) scale(1.1 1.75)"/>
+    <use href="#cypress" transform="translate(1455 665) scale(.8 1.1)"/>
+    <use href="#cypress" transform="translate(750 634) scale(.92 1.1)"/>
+    <use href="#cypress" transform="translate(720 631) scale(1.1 1.48)"/>
+  </g>
+  <path fill="url(#rail)" d="M0 635h1600v51H0z"/>
+  <path d="M0 637h1600" stroke="#091422" stroke-width="11"/>
+  <path d="M0 632h1600" stroke="#e3a572" stroke-width="2"/>
+  <path fill="url(#asphalt)" d="M0 685h1600v215H0z"/>
+  <path fill="#d4996a" opacity=".42" d="M0 754l1600-52v3L0 770zm851 146 749-98v7l-580 91z"/>
+</svg>

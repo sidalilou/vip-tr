@@ -53,7 +53,7 @@ Email delivery is explicit: configure SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS
 - Back up PostgreSQL and retain only the minimum necessary customer data.
 - Notification records can expose delivery failures but must not expose internal notes to customers.
 - Deploying a public demo requires an operator-owned hosting target, PostgreSQL, and configured secrets; no deployment credentials or database are included in this repository.
-- To build a static, API-disconnected visual preview, run `PAGES_BASE_PATH=/vip-tr NEXT_PUBLIC_DEMO_MODE=true npm run build -w @vip/web`; upload `apps/web/out` to a static host. The site explicitly disables submissions and dispatch login in this mode. GitHub Pages settings are inaccessible to this session, so no public URL can be activated here.
+- Pushes to `preview/static-booking` publish the [visual preview](https://sidalilou.github.io/vip-tr/) through GitHub Pages. To reproduce the export, run `PAGES_BASE_PATH=/vip-tr NEXT_PUBLIC_DEMO_MODE=true npm run build -w @vip/web` and serve `apps/web/out` at `/vip-tr/`. Try Night view or review an itinerary using sample details. Submissions and dispatch login are disabled.
 - Current `npm audit --omit=dev` reports high-severity `effect` advisories through Prisma's pinned config dependency and moderate `minimatch` advisories through Expo fingerprint. `npm audit fix --force` proposes major downgrades to Prisma 6 and Expo 52, so those incompatible downgrades are intentionally not applied; keep both advisories visible and recheck for compatible upstream releases.
 - Concurrent dispatch updates use optimistic `version` checks.
 

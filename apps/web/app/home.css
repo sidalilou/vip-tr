@@ -1,0 +1,220 @@
+.hero {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  min-height: clamp(740px, max(94svh, 54vw), 1100px);
+  padding: 0 var(--gutter);
+  background: var(--ink);
+  color: var(--ivory);
+}
+.landscape, .bay, .landscape::after {
+  position: absolute;
+  inset: 0;
+}
+.landscape {
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.bay {
+  background: url("./art/bay.svg") center / 100% 100% no-repeat;
+  transition: filter 1.2s;
+}
+.sedan {
+  position: absolute;
+  width: 54%;
+  right: 2.7%;
+  bottom: 9%;
+  aspect-ratio: 1000 / 340;
+  background: url("./art/sedan.svg") center / contain no-repeat;
+  transition: filter 1.2s;
+}
+.landscape::after {
+  content: "";
+  background:
+    linear-gradient(90deg, #071622 0%, #071622eb 19%, #071622bf 36%, #07162263 47%, transparent 60%),
+    linear-gradient(#071622a6, transparent 26%, transparent 81%, #071622 100%);
+}
+.night .bay { filter: grayscale(.95) sepia(1) hue-rotate(165deg) saturate(2.2) brightness(.67) contrast(1.23); }
+.night .sedan { filter: saturate(.45) contrast(1.2); }
+.nav, .sceneBar, footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+.nav {
+  position: relative;
+  z-index: 1;
+  padding: 24px 0;
+  border-bottom: 1px solid #ffffff36;
+}
+.nav nav { display: flex; gap: clamp(28px, 3.6vw, 64px); }
+.nav a, .sceneBar a, footer a { text-decoration: none; }
+.nav nav a, .navCta, footer a:not(.brand) { font-size: .92rem; }
+.nav nav a, footer a:not(.brand) { padding-block: 12px; }
+.nav nav a:hover, .sceneBar a:hover, footer a:hover { color: var(--gold); }
+.navCta, .menuToggle, .sceneBar a, .sceneBar button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 44px;
+}
+.navCta {
+  border: 1px solid #e8c895a8;
+  border-radius: 2px;
+  padding: 12px 20px;
+  transition: color .25s, background .25s;
+}
+.navCta svg { transform: rotate(-45deg); width: 18px; }
+.navCta:hover { background: var(--gold); color: var(--ink); }
+.menuToggle, .sceneBar button { background: none; color: inherit; padding: 0; border: none; }
+.menuToggle { display: none; }
+.introduction { margin-block: auto; padding: 64px 0 64px 2vw; }
+.hero h1 {
+  font-size: clamp(5rem, 7.65vw, 9rem);
+  line-height: .96;
+  margin: 26px 0;
+}
+.hero em, .fleet em, .hero .eyebrow, .fleet .eyebrow { color: var(--gold); }
+.lede {
+  max-width: min(400px, 38vw);
+  font-size: clamp(1.06rem, 1.34vw, 1.25rem);
+  line-height: 1.6;
+  color: #e1e5e8;
+  margin: 0 0 34px;
+  text-wrap: pretty;
+}
+.preview { margin-top: 18px; font-size: .8rem; color: #c5cdd3; }
+.sceneBar { margin-top: auto; padding: 10px 0 22px; }
+.sceneBar a, .sceneBar button {
+  text-transform: uppercase;
+  font-size: .71rem;
+  letter-spacing: .14em;
+}
+.sceneBar svg { color: var(--gold); }
+.sceneBar a svg { transform: rotate(90deg); }
+.sceneBar span {
+  width: 34px;
+  padding: 3px;
+  border: 1px solid var(--gold);
+  border-radius: 30px;
+}
+.sceneBar span::before {
+  content: "";
+  display: block;
+  width: 10px;
+  height: 10px;
+  background: var(--gold);
+  border-radius: 50%;
+  transition: transform .3s;
+}
+.night .sceneBar span::before { transform: translateX(16px); }
+.section { padding: clamp(74px, 8vw, 144px) calc(var(--gutter) + 2vw); }
+.section h2 { font-size: clamp(3rem, 5vw, 6rem); line-height: 1.02; margin: 22px 0 48px; }
+.section h3 { font-size: clamp(1.5rem, 2vw, 2.4rem); margin: 0; }
+.section p:not(.eyebrow) { line-height: 1.65; }
+.section article p { margin: 8px 0 0; color: var(--muted); }
+.services em, .process em { color: var(--bronze); }
+.services { display: grid; grid-template-columns: .93fr 1fr; gap: 9vw; align-items: center; }
+.arrival {
+  width: 100%;
+  aspect-ratio: 600 / 740;
+  border-radius: 50% 50% 2px 2px / 41% 41% 2px 2px;
+  background: url("./art/arrival.svg") center / cover no-repeat;
+  outline: 1px solid #faf4d680;
+  outline-offset: -14px;
+}
+.services article {
+  display: flex;
+  gap: 26px;
+  padding-block: 24px;
+  border-top: 1px solid var(--line);
+}
+.services article span { margin-top: 6px; color: var(--bronze); font-size: .8rem; letter-spacing: .12em; }
+.services article:last-child { padding-bottom: 0; }
+.fleet, footer { background: var(--ink); color: var(--ivory); }
+.vehicles { display: grid; grid-template-columns: repeat(4, 1fr); }
+.vehicles article { padding: 30px 10px; text-align: center; }
+.vehicles article + article { border-left: 1px solid #ffffff38; }
+.vehicles svg { color: var(--gold); width: min(78%, 200px); margin-bottom: 26px; }
+.vehicles h3 { font-size: clamp(1.35rem, 1.75vw, 2rem); }
+.vehicles article p { color: #d9dfe4; font-size: .94rem; }
+.vehicles article p span::before { content: "· "; }
+.fleet .assumption { text-align: center; color: #bac4cb; margin: 42px auto 0; }
+.process { text-align: center; }
+.process .eyebrow { justify-content: center; }
+.process .eyebrow::before { display: none; }
+.process h2 { margin-bottom: 24px; }
+.process p:not(.eyebrow) { margin: 0 auto 34px; max-width: 520px; color: var(--muted); }
+.process .primary { background: var(--ink); color: var(--ivory); }
+.process .primary:hover:not(:disabled) { background: #254155; }
+footer { padding: 36px var(--gutter); }
+
+@media (min-width: 2040px) {
+  .landscape { max-width: 2040px; margin: auto; mask-image: linear-gradient(90deg, transparent, black 9% 96%, transparent); }
+}
+@media (max-width: 1050px) {
+  .hero h1 { font-size: 7.9vw; }
+  .hero { min-height: 700px; }
+  .services { gap: 5vw; }
+  .vehicles { grid-template-columns: 1fr 1fr; row-gap: 32px; }
+  .vehicles article:nth-child(odd) { border-left: none; }
+}
+@media (max-width: 820px) {
+  .nav { padding: 14px 0; gap: 12px; }
+  .nav nav, .navCta { display: none; }
+  .menuToggle { display: inline-flex; }
+  .nav nav.expanded {
+    display: grid;
+    position: absolute;
+    inset: 100% calc(-1 * var(--gutter)) auto;
+    padding: 14px var(--gutter) 24px;
+    gap: 0;
+    background: var(--ink);
+    box-shadow: 0 24px 36px #06111f66;
+  }
+  .nav nav a { border-top: 1px solid #ffffff36; padding: 18px 0; }
+  .hero { min-height: auto; }
+  .introduction { padding: 42px 0 0; margin: 0 0 clamp(320px, 83vw, 520px); }
+  .hero h1 { font-size: clamp(3.4rem, 14vw, 5.75rem); margin: 19px 0; }
+  .lede { max-width: 390px; margin-bottom: 22px; font-size: 1rem; line-height: 1.5; }
+  .preview { font-size: .77rem; margin-top: 14px; }
+  .landscape { top: auto; height: clamp(450px, 116vw, 695px); }
+  .bay { left: auto; right: -11%; width: 204%; }
+  .sedan { width: min(96%, 610px); right: 2%; bottom: 10%; }
+  .landscape::after { background: linear-gradient(var(--ink) 7%, transparent 33%, transparent 83%, var(--ink)); }
+  .sceneBar { padding: 0 0 12px; gap: 8px; }
+  .sceneBar a, .sceneBar button { font-size: .64rem; letter-spacing: .09em; gap: 8px; }
+  .section { padding: 60px var(--gutter); }
+  .section h2 { font-size: clamp(2.6rem, 9vw, 4rem); margin: 16px 0 32px; }
+  .services { grid-template-columns: 1fr; gap: 42px; }
+  .services article { gap: 18px; padding-block: 20px; }
+  .arrival { max-width: 410px; margin-inline: auto; aspect-ratio: 1; background-position: 50% 68%; }
+  .vehicles { row-gap: 28px; }
+  .vehicles article { padding: 10px 6px; }
+  .vehicles h3 { font-size: 1.25rem; }
+  .vehicles article p { font-size: .83rem; text-wrap: balance; }
+  .vehicles svg { margin-bottom: 16px; }
+  .fleet .assumption { margin-top: 28px; }
+}
+@media (max-width: 520px) {
+  .vehicles article p span { display: block; }
+  .vehicles article p span::before { content: none; }
+}
+@media (max-width: 370px) {
+  .sceneBar button svg { display: none; }
+  .hero h1 { font-size: 15vw; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+  .introduction { animation: rise .75s ease-out; }
+  .sedan { animation: arrive 1.35s ease-out; }
+  @keyframes rise { from { opacity: 0; transform: translateY(16px); } }
+  @keyframes arrive { from { transform: translateX(8%); } }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bay, .sedan, .sceneBar span::before { transition: none; }
+}
