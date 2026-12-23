@@ -1,6 +1,16 @@
-# VIP Transportation MVP
+# Auvrélis · Private journeys
 
-This monorepo contains a Next.js public/dispatch application, an Expo customer app, a Fastify API, Prisma/PostgreSQL persistence, and shared booking/domain rules.
+This monorepo contains an installable Next.js PWA, dispatch dashboard, Expo customer app, Fastify API, Prisma/PostgreSQL persistence, and shared booking/domain rules. Auvrélis is a working name, not a cleared trademark.
+
+## Try the POC
+
+[Open the public PWA](https://sidalilou.github.io/vip-tr/). On iPhone, use Safari → Share → Add to Home Screen. On Android, use Chrome → Install app or Add to Home screen. Connection required. The optional offline notice does not cache private data or queue submissions.
+
+Select **Plan your journey → Try the SFO example → Review summary → Simulate request**. In **My trip**, play the illustrative route, send a sample message, then **Simulate fleet desk**. Set a sample quote, check partner availability, confirm, assign the example unit and advance through pickup to completion. Switch back to the guest view to rate the experience and simulate a tip. This is an in-memory tour: use fictional information only, stay in one tab and reload to reset. No reservations, email, location requests or financial transactions leave the page.
+
+The connected service is separate. Guests use their private reference and email to retrieve `/api/trips/lookup` by POST. This is not verified account ownership. Keep references private; the legacy reference-only URL also returns a limited summary. Messages are relayed by dispatch, not sent to a driver device. `/dispatch` handles authenticated quotes, availability, assignments, phase changes and replies. Use Reload trip & messages to pick up changes. The sample map never reflects an actual vehicle position.
+
+The PWA suggests common Bay Area addresses locally for pickup, destination and stops. Connected builds additionally send the address fragment (3–180 characters, after 350 ms) via `/api/addresses` to Azure Maps when the server has `AZURE_MAPS_KEY`. No key is bundled in the client. Search is biased toward San Francisco, US. Free text remains available when search is offline. Set provider quotas, verify permitted use and disclose the address processor before collecting real data.
 
 ## Implemented boundaries
 
@@ -53,9 +63,20 @@ Email delivery is explicit: configure SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS
 - Back up PostgreSQL and retain only the minimum necessary customer data.
 - Notification records can expose delivery failures but must not expose internal notes to customers.
 - Deploying a public demo requires an operator-owned hosting target, PostgreSQL, and configured secrets; no deployment credentials or database are included in this repository.
-- Pushes to `preview/static-booking` publish the [visual preview](https://sidalilou.github.io/vip-tr/) through GitHub Pages. To reproduce the export, run `PAGES_BASE_PATH=/vip-tr NEXT_PUBLIC_DEMO_MODE=true npm run build -w @vip/web` and serve `apps/web/out` at `/vip-tr/`. Try Night view or review an itinerary using sample details. Submissions and dispatch login are disabled.
+- Pushes to `preview/static-booking` publish the interactive tour through GitHub Pages. To reproduce the export, run `PAGES_BASE_PATH=/vip-tr NEXT_PUBLIC_DEMO_MODE=true npm run build -w @vip/web` and serve `apps/web/out` at `/vip-tr/`. Run `npx playwright test -c tests/preview.config.ts` against that export. The workflow checks the public home, booking, trip and manifest files against the build.
 - Current `npm audit --omit=dev` reports high-severity `effect` advisories through Prisma's pinned config dependency and moderate `minimatch` advisories through Expo fingerprint. `npm audit fix --force` proposes major downgrades to Prisma 6 and Expo 52, so those incompatible downgrades are intentionally not applied; keep both advisories visible and recheck for compatible upstream releases.
 - Concurrent dispatch updates use optimistic `version` checks.
+- Retain only operationally necessary details. Limit access to trip messages, set an operator-approved deletion and backup expiration schedule before launch, and redact references from access logs. Deleting a booking cascades to its messages and notifications.
+
+## Azure POC (opt-in, not GitHub Pages)
+
+Use an existing Consumption Container Apps environment, ACR, Key Vault and a **dedicated user-assigned identity** in the selected resource group. The template adds only `auvrelis-poc`: Next.js on HTTPS, a Fastify sidecar on loopback via Next rewrites, minimum zero and maximum one replica, plus migration at replica startup. Expect cold starts. Logs, ACR, outbound traffic and PostgreSQL can still cost money. One replica limits in-process rate limiting to a single instance; verify trusted proxy handling before real traffic.
+
+1. In the existing PostgreSQL Flexible Server **only if capacity, permissions and networking allow**, provision an isolated `auvrelis_poc` database and separate `auvrelis_migrate` (DDL) and `auvrelis_app` (runtime DML) roles. Set default privileges for the migration owner so runtime can access new application tables. Never use another project's database, credentials or admin role. Restrict network access to the environment, configure TLS and test restores.
+2. In Key Vault set `auvrelis-database-url` (runtime URL ending `/auvrelis_poc?sslmode=verify-full`), `auvrelis-migration-url` (migration URL ending `/auvrelis_poc?sslmode=require&sslaccept=strict`) and `auvrelis-admin-password-hash` (scrypt). Use `postgresql://` and the Azure server FQDN. Give the app identity pull permission on the two ACR repositories and read access only to these secrets. SMTP is intentionally absent from this POC; delivery failures remain visible.
+3. Configure GitHub environment `azure-poc` with manual review, protected `main` only, and Entra OIDC subject `repo:sidalilou/vip-tr:environment:azure-poc`, audience `api://AzureADTokenExchange`. Grant the deployment identity ACR push, read of the existing environment and registry, scoped deployment and Container App write, and permission to assign the dedicated identity. Do not reuse an identity federated to another repository.
+   To enable live address search, store `auvrelis-maps-key` in that vault and set `AZURE_MAPS_ENABLED=true`. Without it only the local suggestions work.
+4. Set environment **variables** `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`, `AZURE_RESOURCE_GROUP`, `AZURE_CONTAINER_ENVIRONMENT`, `AZURE_REGISTRY`, `AZURE_IDENTITY`, `AZURE_KEY_VAULT` (resource names, not URLs). No database connection string or password belongs in the workflow. Resolve audit findings, review the resource names, run CI and merge the approved workflow into `main` before running **Actions → Azure POC → Run workflow** on `main`. Preview branch infrastructure changes only validate the template. The workflow uses the existing environment's default DNS suffix and checks the published health, fleet, manifest and web routes. Revert to the previous healthy image pair for rollback; database changes must remain backward compatible.
 
 ## Verification
 

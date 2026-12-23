@@ -1,0 +1,85 @@
+name: Azure POC
+on:
+  workflow_dispatch:
+  push:
+    branches: [preview/static-booking]
+    paths: ['infra/**', '.dockerignore', '.github/workflows/azure-poc.yml']
+permissions:
+  contents: read
+concurrency:
+  group: auvrelis-poc
+  cancel-in-progress: false
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: az bicep build --file infra/poc.bicep --stdout > "$RUNNER_TEMP/poc.json"
+      - run: docker build --check -f infra/Dockerfile .
+      - name: Check if Azure subscription settings are available at repository scope
+        env:
+          CLIENT: ${{ vars.AZURE_CLIENT_ID }}
+          TENANT: ${{ vars.AZURE_TENANT_ID }}
+          SUBSCRIPTION: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+        run: |
+          if [[ -z "$CLIENT" || -z "$TENANT" || -z "$SUBSCRIPTION" ]]; then
+            echo "::notice::No complete repository-level Azure configuration. Configure the protected azure-poc environment before deploying."
+          else
+            echo "Repository-level Azure identity settings are present."
+          fi
+  deploy:
+    needs: validate
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    environment:
+      name: azure-poc
+      url: ${{ steps.release.outputs.url }}
+    permissions:
+      contents: read
+      id-token: write
+    runs-on: ubuntu-latest
+    env:
+      RG: ${{ vars.AZURE_RESOURCE_GROUP }}
+      ENVIRONMENT: ${{ vars.AZURE_CONTAINER_ENVIRONMENT }}
+      REGISTRY: ${{ vars.AZURE_REGISTRY }}
+      IDENTITY: ${{ vars.AZURE_IDENTITY }}
+      VAULT: ${{ vars.AZURE_KEY_VAULT }}
+      MAPS_ENABLED: ${{ vars.AZURE_MAPS_ENABLED == 'true' }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Build and deploy only the dedicated POC
+        id: release
+        shell: bash
+        run: |
+          set -euo pipefail
+          : "${RG:?}" "${ENVIRONMENT:?}" "${REGISTRY:?}" "${IDENTITY:?}" "${VAULT:?}"
+          domain=$(az containerapp env show -g "$RG" -n "$ENVIRONMENT" --query properties.defaultDomain -o tsv)
+          location=$(az containerapp env show -g "$RG" -n "$ENVIRONMENT" --query location -o tsv)
+          host=$(az acr show -g "$RG" -n "$REGISTRY" --query loginServer -o tsv)
+          origin="https://auvrelis-poc.${domain:?}"
+          tag="$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          az acr login -n "$REGISTRY"
+          for target in api web; do
+            image="$host/auvrelis/$target:$tag"
+            docker build -f infra/Dockerfile --target "$target" --build-arg PUBLIC_ORIGIN="$origin" -t "$image" .
+            docker push "$image"
+          done
+          url=$(az deployment group create -g "$RG" --name "auvrelis-$GITHUB_RUN_ID" \
+            --template-file infra/poc.bicep --mode Incremental \
+            --parameters location="$location" environmentName="$ENVIRONMENT" registryHost="$host" \
+              identityName="$IDENTITY" vaultName="$VAULT" imageTag="$tag" publicOrigin="$origin" mapsEnabled="$MAPS_ENABLED" \
+            --query properties.outputs.url.value -o tsv)
+          test "$url" = "$origin"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          curl -fsS --max-time 90 --retry 5 "$url/health" | jq -e '.status=="ok"'
+          curl -fsS "$url/api/fleet" | jq -e '.fleet | length >= 3'
+          curl -fsS "$url/manifest.webmanifest" | jq -e '.display=="standalone"'
+          for path in book trips dispatch; do curl -fsS "$url/$path" -o /dev/null; done

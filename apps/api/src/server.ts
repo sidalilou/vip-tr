@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import {registerAddresses} from "./addresses";
 import Fastify, { type FastifyReply, type FastifyRequest } from "fastify";
 import cors from "@fastify/cors";
 import helmet from "@fastify/helmet";
@@ -8,7 +9,7 @@ import { Pool } from "pg";
 import { PrismaPg } from "@prisma/adapter-pg";
 import nodemailer from "nodemailer";
 import { z } from "zod";
-import { bookingSchema, exampleFleet, validateBooking, transitions, type BookingStatus } from "@vip/shared";
+import { bookingSchema, exampleFleet, validateBooking, transitions, phases, feedbackSchema, guestTripSchema, messageSchema, type BookingStatus } from "@vip/shared";
 import { PrismaClient, BookingStatus as DbStatus } from "../generated/client";
 
 function required(name:string){ const v=process.env[name]; if(!v) throw new Error(`Missing required environment variable: ${name}`); return v; }
@@ -28,9 +29,14 @@ export function buildApp(options:{databaseUrl?:string;now?:()=>Date;fleet?:typeo
  const app=Fastify({logger:true,trustProxy:trustedProxyConfig(),bodyLimit:64*1024});
  app.decorate("prisma",prisma);
  app.register(helmet,{crossOriginResourcePolicy:{policy:"cross-origin"}});
- app.register(cors,{credentials:true,origin:(origin,cb)=>{const allowed=(process.env.CORS_ORIGINS||"").split(",").filter(Boolean);cb(null,!origin||allowed.includes(origin));}});
+ app.register(cors,{credentials:true,methods:["GET","POST","PATCH"],origin:(origin,cb)=>{const allowed=(process.env.CORS_ORIGINS||"").split(",").filter(Boolean);cb(null,!origin||allowed.includes(origin));}});
  app.register(cookie);
  app.register(rateLimit,{global:false,max:100,timeWindow:"1 minute"});
+ registerAddresses(app);
+ app.addHook("onRequest",async(req,reply)=>{
+  if(req.url.startsWith("/api/"))reply.header("Cache-Control","no-store");
+ });
+ app.addHook("onRequest",async(_request,reply)=>{reply.header("Cache-Control","no-store")});
  app.get("/health",async(_request,reply)=>{
   try{await prisma.$queryRaw`SELECT 1`;return{status:"ok"};}
   catch(error){app.log.error({error},"database health check failed");return reply.code(503).send({status:"unavailable"});}
@@ -117,19 +123,85 @@ export function buildApp(options:{databaseUrl?:string;now?:()=>Date;fleet?:typeo
   const input=bookingSchema.parse(booking.input);
   return {reference:booking.reference,status:booking.status,input:{service:input.service,pickup:input.pickup,destination:input.destination,pickupLocal:input.pickupLocal,timezone:input.timezone,flightNumber:input.flightNumber,passengers:input.passengers,luggage:input.luggage},vehicle:booking.vehicle,quoteCents:booking.quoteCents,currency:booking.currency};
  });
+ const tripLimit={config:{rateLimit:{max:30,timeWindow:"1 minute"}}};
+ const messages={select:{sender:true,text:true,createdAt:true},orderBy:{createdAt:"desc" as const},take:50};
+ app.post("/api/trips/lookup",tripLimit,async(request,reply)=>{
+  const parsed=guestTripSchema.safeParse(request.body);
+  if(!parsed.success)return reply.code(400).send({error:"Check the reference and email."});
+  const b=await prisma.booking.findFirst({where:parsed.data,include:{messages}});
+  if(!b)return reply.code(404).send({error:"No matching trip."});
+  const {service,pickup,destination,pickupLocal,timezone,passengers,luggage,flightNumber}=bookingSchema.parse(b.input);
+  return {reference:b.reference,status:b.status,quoteCents:b.quoteCents,currency:b.currency,vehicle:b.vehicle,
+   input:{service,pickup,destination,pickupLocal,timezone,passengers,luggage,flightNumber},
+   chauffeur:b.status==="CONFIRMED"||b.status==="COMPLETED"?b.chauffeur:null,
+   phase:b.phase,messages:b.messages.reverse(),rating:b.rating,tipPercent:b.tipPercent};
+ });
+ const guestMessage=guestTripSchema.extend({text:messageSchema});
+ const staffMessage=z.object({text:messageSchema}).strict();
+ async function addMessage(where:{id:string}|{reference:string;email:string},sender:"DISPATCH"|"GUEST",text:string,reply:FastifyReply){
+  const result=await prisma.booking.update({
+   where:{...where,status:{in:["REQUESTED","QUOTED","CONFIRMED"]}},
+   data:{messages:{create:{sender,text}}},select:{id:true},
+  }).catch(error=>{
+   if(error.code==="P2025")return null;
+   throw error;
+  });
+  if(!result)return reply.code(409).send({error:"Trip not found or conversation closed."});
+  return reply.code(201).send({ok:true});
+ }
+ app.post("/api/trips/message",tripLimit,async(request,reply)=>{
+  const parsed=guestMessage.safeParse(request.body);
+  if(!parsed.success)return reply.code(400).send({error:"Invalid message."});
+  const {reference,email,text}=parsed.data;
+  return addMessage({reference,email},"GUEST",text,reply);
+ });
+ app.post("/api/trips/feedback",tripLimit,async(request,reply)=>{
+  const parsed=feedbackSchema.safeParse(request.body);
+  if(!parsed.success)return reply.code(400).send({error:"Select a rating and simulated tip."});
+  const {reference,email,rating,tipPercent}=parsed.data;
+  const result=await prisma.booking.updateMany({where:{reference,email,status:"COMPLETED",rating:null},data:{rating,tipPercent}});
+  if(result.count!==1)return reply.code(409).send({error:"Feedback is available once per completed trip."});
+  return {ok:true};
+ });
+ app.post<{Params:{id:string}}>("/api/admin/bookings/:id/message",tripLimit,async(request,reply)=>{
+  if(!await authorized(request,reply))return;
+  const parsed=staffMessage.safeParse(request.body);
+  if(!parsed.success)return reply.code(400).send({error:"Invalid message."});
+  return addMessage({id:request.params.id},"DISPATCH",parsed.data.text,reply);
+ });
  app.get("/api/admin/bookings",async(request,reply)=>{
   if(!await authorized(request,reply))return;
   const {status}=request.query as {status?:string};
   const where=status&&Object.values(statuses).includes(status as BookingStatus)?{status:status as DbStatus}:{};
-  const rows=await prisma.booking.findMany({where,orderBy:{createdAt:"desc"},include:{notifications:true}});
-  return rows.map(b=>({id:b.id,reference:b.reference,status:b.status,input:b.input,vehicle:b.vehicle,quoteCents:b.quoteCents,currency:b.currency,version:b.version,internalNotes:b.internalNotes,availabilityCheckedAt:b.availabilityCheckedAt?.toISOString()??null,createdAt:b.createdAt.toISOString(),notifications:b.notifications.map(n=>({id:n.id,status:n.status,attempts:n.attempts,lastError:n.lastError,audience:n.audience}))}));
+  return prisma.booking.findMany({where,orderBy:{createdAt:"desc"},select:{
+    id:true,reference:true,status:true,input:true,vehicle:true,chauffeur:true,vehicleCode:true,phase:true,
+    version:true,quoteCents:true,currency:true,availabilityCheckedAt:true,createdAt:true,internalNotes:true,
+    notifications:{select:{id:true,status:true,attempts:true,lastError:true,audience:true}},
+  }});
  });
  app.get("/api/admin/bookings/:id",async(request,reply)=>{
   if(!await authorized(request,reply))return;
   const {id}=request.params as {id:string};
-  const b=await prisma.booking.findUnique({where:{id},include:{notifications:true}});
+  const b=await prisma.booking.findUnique({where:{id},include:{notifications:true,messages}});
   if(!b)return reply.code(404).send({error:"Booking not found"});
-  return {id:b.id,reference:b.reference,status:b.status,input:b.input,vehicle:b.vehicle,quoteCents:b.quoteCents,currency:b.currency,version:b.version,internalNotes:b.internalNotes,availabilityCheckedAt:b.availabilityCheckedAt?.toISOString()??null,createdAt:b.createdAt.toISOString(),notifications:b.notifications.map(n=>({id:n.id,status:n.status,attempts:n.attempts,lastError:n.lastError,audience:n.audience}))};
+  return {...b,messages:b.messages.reverse(),notifications:b.notifications.map(n=>({id:n.id,status:n.status,attempts:n.attempts,lastError:n.lastError,audience:n.audience}))};
+ });
+ const dispatchAction=z.discriminatedUnion("action",[
+  z.object({action:z.literal("assign"),version:z.number().int().positive(),chauffeur:z.string().trim().min(1).max(60),vehicleCode:z.string().trim().min(1).max(60)}).strict(),
+  z.object({action:z.literal("advance"),version:z.number().int().positive(),phase:z.enum(phases)}).strict(),
+ ]);
+ app.post<{Params:{id:string}}>("/api/admin/bookings/:id/dispatch",async(request,reply)=>{
+  if(!await authorized(request,reply))return;
+  const parsed=dispatchAction.safeParse(request.body);
+  if(!parsed.success)return reply.code(400).send({error:"Invalid assignment or phase."});
+  const action=parsed.data;
+  const where={id:request.params.id,version:action.version,status:DbStatus.CONFIRMED};
+  if(action.action==="advance"&&action.phase==="SCHEDULED")return reply.code(400).send({error:"Cannot reset trip progress."});
+  const result=action.action==="assign"
+   ?await prisma.booking.updateMany({where:{...where,phase:"SCHEDULED"},data:{chauffeur:action.chauffeur,vehicleCode:action.vehicleCode,version:{increment:1}}})
+   :await prisma.booking.updateMany({where:{...where,phase:phases[phases.indexOf(action.phase)-1],chauffeur:{not:null},vehicleCode:{not:null}},data:{phase:action.phase,version:{increment:1}}});
+  if(!result.count)return reply.code(409).send({error:"Check confirmation, assignment and current phase. Refresh before retrying."});
+  return {ok:true};
  });
  const updateSchema=z.object({
   version:z.number().int().positive(),

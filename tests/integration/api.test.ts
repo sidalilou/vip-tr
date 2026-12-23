@@ -29,4 +29,38 @@ describe.skipIf(!databaseUrl)("booking API integration",()=>{
   const publicAfter=await app.inject({method:"GET",url:`/api/bookings/${reference}`});
   expect(publicAfter.json().internalNotes).toBeUndefined();
  });
+ it("isolates trip messages, enforces dispatch order and only accepts one completed-ride review",async()=>{
+  const post=(url:string,payload:object,cookie?:string)=>app.inject({method:"POST",url,payload,headers:cookie?{cookie}:{}});
+  const login=await post("/api/admin/login",{password:"integration-password"});
+  const cookie=`admin_session=${login.cookies[0].value}`;
+  const admin=`/api/admin/bookings/${id}`;
+  const identity={reference,email:"guest@example.com"};
+  const lookup=()=>post("/api/trips/lookup",identity);
+  const feedback={...identity,rating:5,tipPercent:15};
+  expect((await post("/api/trips/lookup",{...identity,email:"other@example.com"})).statusCode).toBe(404);
+  expect((await post("/api/trips/feedback",feedback)).statusCode).toBe(409);
+  expect((await post(`${admin}/message`,{text:"Not authenticated"})).statusCode).toBe(401);
+  expect((await post("/api/trips/message",{...identity,sender:"DISPATCH",text:"Hi"})).statusCode).toBe(400);
+  expect((await post("/api/trips/message",{...identity,text:"Arrivals hall"})).statusCode).toBe(201);
+  expect((await post(`${admin}/message`,{text:"Noted"},cookie)).statusCode).toBe(201);
+  const dispatch=(body:object)=>post(`${admin}/dispatch`,body,cookie);
+  const assignment={version:3,action:"assign",chauffeur:"Test operator",vehicleCode:"INTERNAL-UNIT"};
+  expect((await dispatch(assignment)).statusCode).toBe(200);
+  expect((await dispatch(assignment)).statusCode).toBe(409);
+  expect((await dispatch({version:4,action:"advance",phase:"ONBOARD"})).statusCode).toBe(409);
+  let version=4;
+  for(const phase of ["EN_ROUTE","ARRIVED","ONBOARD"]){
+   expect((await dispatch({version:version++,action:"advance",phase})).statusCode).toBe(200);
+  }
+  const trip=await lookup();
+  expect(trip.headers["cache-control"]).toBe("no-store");
+  expect(trip.json()).toMatchObject({phase:"ONBOARD",chauffeur:"Test operator",quoteCents:120000});
+  expect(trip.json().messages).toEqual(expect.arrayContaining([expect.objectContaining({sender:"GUEST"}),expect.objectContaining({sender:"DISPATCH"})]));
+  expect(trip.body).not.toMatch(/INTERNAL-UNIT|Private test note|guest@example.com|internalNotes|notifications/);
+  expect((await app.inject({method:"PATCH",url:admin,headers:{cookie},payload:{version,status:"COMPLETED"}})).statusCode).toBe(200);
+  const reviews=await Promise.all([post("/api/trips/feedback",feedback),post("/api/trips/feedback",feedback)]);
+  expect(reviews.map(r=>r.statusCode).sort()).toEqual([200,409]);
+  expect((await lookup()).json()).toMatchObject({rating:5,tipPercent:15,status:"COMPLETED"});
+  expect((await post("/api/trips/message",{...identity,text:"Closed"})).statusCode).toBe(409);
+ });
 });

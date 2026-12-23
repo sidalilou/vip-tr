@@ -1,0 +1,17 @@
+**
+!package.json
+!package-lock.json
+!tsconfig.base.json
+!packages/shared/package.json
+!packages/shared/src/**
+!apps/customer/package.json
+!apps/web/package.json
+!apps/web/tsconfig.json
+!apps/web/app/**
+!apps/web/public/**
+!apps/web/next.config.ts
+!apps/api/package.json
+!apps/api/prisma.config.ts
+!apps/api/prisma/**
+!apps/api/src/**
+!infra/check-database.mjs

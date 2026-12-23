@@ -33,10 +33,27 @@ model Booking {
   createdAt     DateTime      @default(now()) @db.Timestamptz(3)
   updatedAt     DateTime      @updatedAt @db.Timestamptz(3)
   notifications Notification[]
+  messages      TripMessage[]
+  chauffeur     String?
+  vehicleCode   String?
+  phase         String       @default("SCHEDULED")
+  rating        Int?
+  tipPercent    Int?
 
   @@index([status, createdAt])
   @@index([pickupAt])
   @@index([email])
+}
+
+model TripMessage {
+  id        String   @id @default(uuid())
+  bookingId String
+  booking   Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  sender    String
+  text      String
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([bookingId, createdAt])
 }
 
 model AdminSession {

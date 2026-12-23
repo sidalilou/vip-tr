@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import { exampleFleet, fleetAssumption } from "@vip/shared";
 import { Arrow, Brand } from "./brand";
+import { Install } from "./install";
 import "./home.css";
 
 const services = [
@@ -50,7 +51,7 @@ export default function Home() {
             <nav id="navigation" aria-label="Main" className={open ? "expanded" : ""} onClick={() => setOpen(false)}>
               <a href="#services">Services</a>
               <a href="#fleet">Fleet</a>
-              <a href="#process">How it works</a>
+              <Link href="/trips">My trip</Link>
             </nav>
             <Link className="navCta" href="/book">Request a ride <Arrow /></Link>
           </header>
@@ -60,7 +61,7 @@ export default function Home() {
             <p className="lede">Private airport transfers, city rides and group charters, planned around your schedule.</p>
             <Link className="primary" href="/book">Plan your journey <Arrow /></Link>
             {process.env.NEXT_PUBLIC_DEMO_MODE === "true" && (
-              <aside className="preview" role="note">Visual preview · Booking and dispatch are offline.</aside>
+              <aside className="preview" role="note">Interactive demo · No real reservations. <Link href="/trips">Explore a sample trip</Link></aside>
             )}
           </div>
           <div className="sceneBar">
@@ -116,9 +117,10 @@ export default function Home() {
           <h2>Plan a <em>private ride.</em></h2>
           <p>Send your itinerary as a guest. Dispatch checks availability and provides a quote. Your ride is only booked once dispatch confirms it.</p>
           <Link className="primary" href="/book">Start a request <Arrow /></Link>
+          <Install />
         </section>
       </main>
-      <footer><Brand /><a href="#top">Back to top ↑</a></footer>
+      <footer><Brand />{process.env.NEXT_PUBLIC_DEMO_MODE==="true"?<Link href="/trips">Trip simulator</Link>:<Link href="/dispatch">Fleet desk</Link>}<a href="#top">Back to top ↑</a></footer>
     </>
   );
 }

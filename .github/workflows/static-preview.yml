@@ -16,6 +16,8 @@ jobs:
       artifact: ${{ steps.preview.outputs.artifact }}
       home: ${{ steps.preview.outputs.home }}
       booking: ${{ steps.preview.outputs.booking }}
+      trips: ${{ steps.preview.outputs.trips }}
+      manifest: ${{ steps.preview.outputs.manifest }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -30,6 +32,9 @@ jobs:
         env:
           NEXT_PUBLIC_DEMO_MODE: "true"
           PAGES_BASE_PATH: /vip-tr
+      - run: npx playwright install --with-deps chromium
+      - name: Exercise the mobile PWA before publishing
+        run: npx playwright test -c tests/preview.config.ts
       - name: Identify this export
         id: preview
         working-directory: apps/web/out
@@ -37,6 +42,8 @@ jobs:
           echo "artifact=github-pages-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
           echo "home=$(sha256sum index.html | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
           echo "booking=$(sha256sum book/index.html | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          echo "trips=$(sha256sum trips/index.html | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          echo "manifest=$(sha256sum manifest.webmanifest | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-pages-artifact@v5
         with:
           name: ${{ steps.preview.outputs.artifact }}
@@ -56,16 +63,20 @@ jobs:
         uses: actions/deploy-pages@v5
         with:
           artifact_name: ${{ needs.build.outputs.artifact }}
-      - name: Verify the public home and booking pages match this export
+      - name: Verify the public PWA matches this export
         env:
           SITE: ${{ steps.deployment.outputs.page_url }}
           HOME_HASH: ${{ needs.build.outputs.home }}
           BOOKING_HASH: ${{ needs.build.outputs.booking }}
+          TRIPS_HASH: ${{ needs.build.outputs.trips }}
+          MANIFEST_HASH: ${{ needs.build.outputs.manifest }}
         run: |
           for attempt in {1..12}; do
             if curl -fsSL --max-time 10 "${SITE%/}/?v=$GITHUB_SHA" -o home.html &&
                curl -fsSL --max-time 10 "${SITE%/}/book/?v=$GITHUB_SHA" -o booking.html &&
-               printf '%s  home.html\n%s  booking.html\n' "$HOME_HASH" "$BOOKING_HASH" | sha256sum --check; then
+               curl -fsSL --max-time 10 "${SITE%/}/trips/?v=$GITHUB_SHA" -o trips.html &&
+               curl -fsSL --max-time 10 "${SITE%/}/manifest.webmanifest?v=$GITHUB_SHA" -o manifest.webmanifest &&
+               printf '%s  home.html\n%s  booking.html\n%s  trips.html\n%s  manifest.webmanifest\n' "$HOME_HASH" "$BOOKING_HASH" "$TRIPS_HASH" "$MANIFEST_HASH" | sha256sum --check; then
               exit 0
             fi
             sleep 5

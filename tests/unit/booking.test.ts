@@ -1,6 +1,21 @@
 import{describe,it,expect}from"vitest";
-import{exampleFleet,recommendVehicle,tripSummary,validateBooking,parseLocalTime,transitions,parseStopsDraft}from"../../packages/shared/src";
+import{exampleFleet,recommendVehicle,tripSummary,validateBooking,parseLocalTime,transitions,parseStopsDraft,charterEnd,changeService}from"../../packages/shared/src";
 describe("fleet recommendations",()=>{
+ it("upgrades a three-person party with a third large bag",()=>{
+  expect(recommendVehicle(exampleFleet,3,2)?.id).toBe("sedan");
+  expect(recommendVehicle(exampleFleet,3,3)?.id).toBe("suv");
+ });
+ it("uses elapsed hours across a spring clock change",()=>{
+  expect(charterEnd("2027-03-14T01:30","America/Los_Angeles",2)).toBe("2027-03-14T04:30");
+ });
+ it("keeps intermediate stops but clears airport instructions when switching service",()=>{
+  const raw={service:"AIRPORT",flightNumber:"UA1420",airport:{airline:"United",offsetMinutes:30,meetAndGreet:true},pickup:"SFO",destination:"Hotel",pickupLocal:"2099-01-01T14:30",timezone:"America/Los_Angeles",passengers:1,luggage:0,vehicleId:"sedan",stops:["Downtown"],contactName:"Test",phone:"5555550100",email:"test@example.invalid"};
+  const {input}=validateBooking(raw,exampleFleet);
+  expect(changeService(input,"CHARTER")).toMatchObject({stops:["Downtown"],flightNumber:"",airport:undefined});
+  for(const invalid of [{flightNumber:""},{airport:undefined},{airport:{...raw.airport,offsetMinutes:-1}},{passenger:{name:"Guest",phone:""}}]){
+   expect(()=>validateBooking({...raw,...invalid},exampleFleet)).toThrow();
+  }
+ });
  it("recommends Sprinter for 8 passengers and 8 large bags",()=>{
   expect(recommendVehicle(exampleFleet,8,8)?.id).toBe("sprinter");
  });

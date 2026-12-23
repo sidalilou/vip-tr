@@ -1,4 +1,23 @@
 import{test,expect}from"@playwright/test";
+test("address suggestions support keyboard selection, remote results and manual entry",async({page})=>{
+ await page.route("**/api/addresses",async route=>{
+  const {query}=route.request().postDataJSON();
+  await route.fulfill(query==="test road"?{json:{places:["Test Road, Example City"]}}:{status:503,json:{error:"Unavailable"}});
+ });
+ await page.goto("/book");
+ const pickup=page.getByPlaceholder("Address or airport");
+ await pickup.fill("sfo");
+ await pickup.press("ArrowDown");
+ await pickup.press("Enter");
+ await expect(pickup).toHaveValue(/International Airport \(SFO\)/);
+ const destination=page.getByPlaceholder("Destination address");
+ await destination.fill("Test Road");
+ await page.getByRole("option",{name:"Test Road, Example City"}).click();
+ await expect(destination).toHaveValue("Test Road, Example City");
+ await destination.fill("My own address");
+ await expect(page.getByText(/Live search unavailable/)).toBeVisible();
+ await expect(destination).toHaveValue("My own address");
+});
 test("SFO airport scenario summary",async({page})=>{
  await page.route("**/api/bookings",async route=>{if(route.request().method()==="POST")await route.fulfill({json:{reference:"VIP-SFO1420",status:"REQUESTED"},status:201});else await route.continue()});
  await page.goto("/book");

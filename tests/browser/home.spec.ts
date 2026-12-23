@@ -10,7 +10,7 @@ test("mobile menu supports keyboard navigation and returns focus on Escape", asy
   await page.keyboard.press("Escape");
   await expect(menu).toBeFocused();
   await menu.click();
-  await page.getByRole("link", { name: "Fleet" }).click();
+  await page.getByRole("link", { name: "Fleet", exact: true }).click();
   await expect(page.locator("#fleet")).toBeInViewport();
   await expect(menu).toHaveAttribute("aria-expanded", "false");
 });

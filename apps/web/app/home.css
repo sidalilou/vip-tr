@@ -151,7 +151,9 @@
 .process p:not(.eyebrow) { margin: 0 auto 34px; max-width: 520px; color: var(--muted); }
 .process .primary { background: var(--ink); color: var(--ivory); }
 .process .primary:hover:not(:disabled) { background: #254155; }
-footer { padding: 36px var(--gutter); }
+.installHelp { margin-top: 32px; }
+.installHelp summary { padding: 12px; text-decoration: underline; text-underline-offset: 4px; }
+footer { padding: 36px var(--gutter); flex-wrap: wrap; }
 
 @media (min-width: 2040px) {
   .landscape { max-width: 2040px; margin: auto; mask-image: linear-gradient(90deg, transparent, black 9% 96%, transparent); }

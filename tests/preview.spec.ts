@@ -1,0 +1,60 @@
+import {test,expect} from "@playwright/test";
+import {existsSync} from "node:fs";
+
+test("installable Pages demo goes from airport request to rated ride, with no API",async({page})=>{
+  const api:string[]=[];
+  const errors:string[]=[];
+  page.on("pageerror",e=>errors.push(e.message));
+  await page.route("**/*",route=>{
+    const url=new URL(route.request().url());
+    if(url.pathname.includes("/api/")||url.origin!=="http://localhost")api.push(url.href);
+    if(!url.pathname.startsWith("/vip-tr/"))return route.abort();
+    const path=`apps/web/out/${url.pathname.slice(8)}${url.pathname.endsWith("/")?"index.html":""}`;
+    return existsSync(path)?route.fulfill({path}):route.abort();
+  });
+  const fit=async()=>expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  await page.setViewportSize({width:375,height:812});
+  await page.goto("http://localhost/vip-tr/");
+  await expect(page.locator('link[rel="manifest"]')).toHaveAttribute("href","/vip-tr/manifest.webmanifest");
+  const manifest=await page.evaluate(async()=>await (await fetch("/vip-tr/manifest.webmanifest")).json());
+  expect(manifest).toMatchObject({display:"standalone",start_url:"./",scope:"./"});
+  for(const icon of manifest.icons){
+    const size=await page.evaluate(async src=>{const img=new Image();img.src=src;await img.decode();return `${img.width}x${img.height}`},icon.src);
+    expect(size).toBe(icon.sizes);
+  }
+  const click=(name:string)=>page.getByRole("button",{name}).click();
+  await fit();
+  await page.getByRole("link",{name:"Plan your journey"}).click();
+  await page.getByPlaceholder("Address or airport").fill("SFO");
+  await page.getByRole("option",{name:/International Airport \(SFO\)/}).click();
+  await expect(page.getByPlaceholder("Address or airport")).toHaveValue(/San Francisco International/);
+  await click("Try the SFO example");
+  await page.getByPlaceholder("Destination address").fill("Union Square");
+  await fit();
+  await click("Review summary");
+  await expect(page.getByText(/Meet & greet requested/)).toBeVisible();
+  await click("Simulate request");
+  await expect(page.getByText("Union Square",{exact:true})).toBeVisible();
+  await fit();
+  await click("Play simulation");
+  await expect(page.getByRole("button",{name:"Reset simulation"})).toBeVisible();
+  await page.getByLabel("Message",{exact:true}).fill("Please meet at arrivals");
+  await click("Send message");
+  await click("Simulate fleet desk");
+  await expect(page.getByText(/Please meet at arrivals/)).toBeVisible();
+  await click("Save quote");
+  await expect(page.getByRole("button",{name:"Confirm sample trip"})).toBeDisabled();
+  await page.getByLabel("Simulate partner availability check").check();
+  await click("Confirm sample trip");
+  await click("Assign vehicle & chauffeur");
+  await fit();
+  for(const label of ["Driver en route","Arrived at pickup","Passenger onboard"])await click(`Mark: ${label}`);
+  await click("Complete sample trip");
+  await click("Return to guest view");
+  await page.getByLabel("Rate the chauffeur").selectOption("5");
+  await page.getByLabel("Simulated tip").selectOption("15");
+  await click("Send feedback");
+  await expect(page.getByText(/Rating: 5\/5 · Simulated tip: 15%/)).toBeVisible();
+  expect(errors).toEqual([]);
+  expect(api).toEqual([]);
+});
